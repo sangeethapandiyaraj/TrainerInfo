@@ -1,64 +1,77 @@
 package com.example.TrainerInfo.Service;
 
+import com.example.TrainerInfo.Entity.AddressEntity;
 import com.example.TrainerInfo.Entity.TrainerEntity;
 import com.example.TrainerInfo.Interface.TrainerInterface;
+import com.example.TrainerInfo.Pojo.AddressPojo;
 import com.example.TrainerInfo.Pojo.TrainerPojo;
 import com.example.TrainerInfo.Repository.TrainerRepository;
-import jakarta.persistence.criteria.CriteriaBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
-public class TrainerService implements TrainerInterface
-{
+public class TrainerService implements TrainerInterface {
+
     @Autowired
-    TrainerRepository trainerRepository;
+    private TrainerRepository trainerRepository;
 
-        @Override
-        public TrainerPojo saveTrainer(TrainerPojo trainerPojo) {
-            TrainerEntity entity = new TrainerEntity();
-            entity.setId(trainerPojo.getId());
-            entity.setName(trainerPojo.getName());
-            entity.setCourse(trainerPojo.getCourse());
-            entity.setExperience(trainerPojo.getExperience());
+    @Override
+    public TrainerPojo saveTrainer(TrainerPojo pojo) {
 
-            TrainerEntity savedEntity = trainerRepository.save(entity);
-            trainerPojo.setId(savedEntity.getId());
-            trainerPojo.setName(savedEntity.getName());
-            trainerPojo.setCourse(savedEntity.getCourse());
-            trainerPojo.setExperience(savedEntity.getExperience());
-            return trainerPojo;
-        }
+        AddressEntity address = new AddressEntity();
+        address.setFlatNo(pojo.getAddress().getFlatNo());
+        address.setArea(pojo.getAddress().getArea());
+        address.setCity(pojo.getAddress().getCity());
+        address.setState(pojo.getAddress().getState());
+        address.setCountry(pojo.getAddress().getCountry());
+
+        TrainerEntity entity = new TrainerEntity();
+        entity.setId(pojo.getId());
+        entity.setName(pojo.getName());
+        entity.setCourse(pojo.getCourse());
+        entity.setExperience(pojo.getExperience());
+        entity.setAddress(address);
+
+        TrainerEntity saved = trainerRepository.save(entity);
+        return mapToPojo(saved);
+    }
 
     @Override
     public List<TrainerPojo> getAllTrainers() {
         return trainerRepository.findAll()
                 .stream()
-                .map(this::trainerPojo)
-                .collect(Collectors.toList());
+                .map(this::mapToPojo)
+                .toList();
     }
 
     @Override
     public Optional<TrainerPojo> getTrainerById(Integer id) {
-        return trainerRepository.findById(id)
-                .map(this::trainerPojo);
+        return trainerRepository.findById(id).map(this::mapToPojo);
     }
 
     @Override
     public void deleteTrainerById(Integer id) {
-          trainerRepository.deleteById(id);
+        trainerRepository.deleteById(id);
     }
 
-        private TrainerPojo trainerPojo(TrainerEntity entity) {
-            TrainerPojo pojo = new TrainerPojo();
-            pojo.setId(entity.getId());
-            pojo.setName(entity.getName());
-            pojo.setCourse(entity.getCourse());
-            pojo.setExperience(entity.getExperience());
-            return pojo;
-        }
+    private TrainerPojo mapToPojo(TrainerEntity entity) {
+        AddressPojo address = new AddressPojo(
+                entity.getAddress().getFlatNo(),
+                entity.getAddress().getArea(),
+                entity.getAddress().getCity(),
+                entity.getAddress().getState(),
+                entity.getAddress().getCountry()
+        );
+
+        return new TrainerPojo(
+                entity.getId(),
+                entity.getName(),
+                entity.getCourse(),
+                entity.getExperience(),
+                address
+        );
     }
+}
